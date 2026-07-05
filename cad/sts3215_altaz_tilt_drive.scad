@@ -61,24 +61,37 @@ base_thick = 5;
 wall = 4;
 mount_surface_d = 70;
 mount_surface_clearance = 0.8;
+show_mount_surface_ghost = false;
+lead_screw_mount_d = 24;
+lead_screw_mount_clearance = 0.8;
+lead_screw_mount_clearance_d = lead_screw_mount_d + lead_screw_mount_clearance;
 saddle_len_x = 106;
 saddle_width_y = 70;
-saddle_drop_z = 8;
+saddle_round_len_x = 45;
+receiver_x = 58;
+saddle_round_center_x = receiver_x + 17;
+saddle_block_len_x = saddle_round_len_x;
+saddle_cut_len_x = saddle_block_len_x + 2;
+saddle_block_width_y = saddle_width_y + 8;
+saddle_block_height_z = servo_axis_z + 5;
+saddle_az_axis_x = saddle_round_center_x + saddle_block_len_x / 2;
+az_mount_axis_z = servo_axis_z;
 saddle_strap_slot_x = 10;
 saddle_strap_slot_y = 5.2;
-saddle_strap_x = [-45, 45];
-saddle_strap_slot_bottom_z = -13;
-saddle_strap_slot_top_z = 20;
+saddle_strap_x = [saddle_round_center_x];
+saddle_strap_slot_bottom_z = 3;
+saddle_strap_slot_top_z = saddle_block_height_z - 2;
 saddle_strap_recess_y = 54;
-saddle_strap_recess_z = 10.2;
+saddle_strap_recess_z = saddle_block_height_z - 4;
 saddle_strap_recess_depth = 2.2;
+base_deck_len_x = saddle_len_x + 8;
+base_deck_width_y = saddle_width_y + 4;
 rail_d = 8;
 rail_clearance = 0.55;
 rail_y = 37;
 rail_z = 14;
 rail_len = 124;
 rail_end_block_x = 50;
-receiver_x = 58;
 
 // Print-in-place slide geometry. The sled runners are trapped by matching
 // teardrop sockets with enough XY/Z clearance to break free on a tuned FDM printer.
@@ -90,6 +103,7 @@ slide_runner_h = 7.2;
 slide_runner_len = 52;
 slide_channel_wall = 3.0;
 slide_post_w = 3.2;
+slide_post_overlap = 0.15;
 slide_floor_top_z = base_thick + slide_floor_thick;
 slide_runner_z = slide_floor_top_z + slide_clearance_z + slide_runner_h / 2;
 slide_channel_top_z = slide_runner_z + (slide_runner_h + 2 * slide_clearance_z + 2 * slide_channel_wall) / 2;
@@ -130,6 +144,10 @@ function servo_keepout_scale_y() = (servo_width_y + 2 * servo_clearance) / servo
 function servo_keepout_scale_z() = (servo_height_z + 2 * servo_clearance) / servo_height_z;
 module cyl_x(d, l) {
   rotate([0, 90, 0]) cylinder(d = d, h = l, center = true);
+}
+
+module cyl_z(d, l) {
+  cylinder(d = d, h = l, center = true);
 }
 
 module cone_x(d1, d2, l) {
@@ -299,40 +317,56 @@ module capture_channel(y = rail_y) {
 module capture_runner(t = travel, y = rail_y) {
   runner_top = slide_runner_z + slide_runner_h / 2;
   plate_bottom = sled_z - sled_plate_thick / 2;
-  post_h = max(0.1, plate_bottom - runner_top);
+  post_h = max(0.1, plate_bottom - runner_top + 2 * slide_post_overlap);
 
   translate([sled_x(t), y, slide_runner_z])
     rounded_teardrop_runner_x([slide_runner_len, slide_runner_w, slide_runner_h]);
 
-  translate([sled_x(t), y, runner_top + post_h / 2])
+  translate([sled_x(t), y, (runner_top + plate_bottom) / 2])
     cube([slide_runner_len - 4, slide_post_w, post_h], center = true);
 }
 
 module curved_mount_surface_ghost() {
-  color([0.10, 0.10, 0.11, 0.30])
-    translate([0, 0, -mount_surface_d / 2])
-      cyl_x(d = mount_surface_d, l = saddle_len_x + 18);
+  if (show_mount_surface_ghost)
+    color([0.10, 0.10, 0.11, 0.30])
+      translate([saddle_az_axis_x, 0, saddle_block_height_z / 2])
+        cyl_z(d = mount_surface_d, l = saddle_block_height_z + 2);
 }
 
 module curved_mount_band_ghost() {
-  for (x = saddle_strap_x)
-    color([0.95, 0.58, 0.16, 0.34])
-      difference() {
-        translate([x, 0, -mount_surface_d / 2])
-          cyl_x(d = mount_surface_d + 7, l = saddle_strap_slot_x * 0.72);
-        translate([x, 0, -mount_surface_d / 2])
-          cyl_x(d = mount_surface_d + 1.8, l = saddle_strap_slot_x * 0.9);
-      }
+  if (show_mount_surface_ghost)
+    for (x = saddle_strap_x)
+      if (abs(x - saddle_round_center_x) <= saddle_round_len_x / 2)
+        color([0.95, 0.58, 0.16, 0.34])
+          difference() {
+            translate([x, 0, az_mount_axis_z])
+              cyl_x(d = mount_surface_d + 7, l = saddle_strap_slot_x * 0.72);
+            translate([x, 0, az_mount_axis_z])
+              cyl_x(d = mount_surface_d + 1.8, l = saddle_strap_slot_x * 0.9);
+          }
 }
 
 module curved_saddle_blank() {
-  translate([0, 0, (base_thick - saddle_drop_z) / 2])
-    rounded_box([saddle_len_x, saddle_width_y, base_thick + saddle_drop_z], 2.4);
+  translate([0, 0, base_thick / 2])
+    rounded_box([saddle_len_x, saddle_width_y, base_thick], 2.4);
+}
+
+module output_saddle_blank() {
+  translate([saddle_round_center_x, 0, saddle_block_height_z / 2])
+    top_rounded_box([saddle_block_len_x, saddle_block_width_y, saddle_block_height_z], 2.0);
+}
+
+module base_deck_blank() {
+  translate([0, 0, base_thick / 2])
+    top_rounded_box([base_deck_len_x, base_deck_width_y, base_thick], 2.0);
 }
 
 module curved_saddle_cut() {
-  translate([0, 0, -mount_surface_d / 2])
-    cyl_x(d = mount_surface_d + mount_surface_clearance, l = saddle_len_x + 10);
+  translate([saddle_az_axis_x, 0, saddle_block_height_z / 2])
+    cyl_z(d = mount_surface_d + mount_surface_clearance, l = saddle_block_height_z + 2);
+
+  translate([saddle_round_center_x, 0, az_mount_axis_z])
+    cyl_x(d = lead_screw_mount_clearance_d, l = saddle_cut_len_x);
 }
 
 module saddle_strap_slots() {
@@ -364,6 +398,8 @@ module base_part() {
   difference() {
     union() {
       curved_saddle_blank();
+      base_deck_blank();
+      output_saddle_blank();
 
       if (printed_capture)
         for (y = [-rail_y, rail_y])
