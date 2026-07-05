@@ -4,9 +4,9 @@
 
 The current mechanical assumption is that the existing Alt-AZ hardware already engages the lead screw with threads. Because the screw translates as it rotates, the motor cannot be hard-mounted to the Alt-AZ frame. The fixed printed base now carries a print-in-place captured slide, and the STS3215 rides on a moving sled so the motor and full lead screw travel together through the fixed threaded receiver.
 
-The fixed base is shaped for the rounded Alt-AZ housing shown in the reference photos. It has a concave saddle for a `70 mm` diameter curved surface and four strap slots for a hose clamp, metal band, or heavy zip ties. The opposing strap slots include shallow top recesses so the bands route across the rail support strips instead of floating on their edges. There is no separate flat-base screw slot pattern in the current model. Tune `mount_surface_d`, `mount_surface_clearance`, and `saddle_drop_z` after measuring the actual housing with calipers.
+The fixed base is shaped for the rounded Alt-AZ housing shown in the reference photos. It has a concave saddle for a `70 mm` diameter curved surface and four strap slots for a hose clamp, metal band, or heavy zip ties. The full rectangular base skirt has been removed; the saddle, rail floors, and travel-stop blocks now carry the structure so the footprint stays close to the trapped rails instead of leaving dead material around the mount. The opposing strap slots include shallow top recesses so the bands route across the rail support strips instead of floating on their edges. There is no separate flat-base screw slot pattern in the current model. Tune `mount_surface_d`, `mount_surface_clearance`, and `saddle_drop_z` after measuring the actual housing with calipers.
 
-The default slide interface is `printed_capture = true`. In that mode, the base prints two open C-channel rails and the sled prints separated runners parked inside them. The STL contains separate shells with `slide_clearance_xy = 0.85` and `slide_clearance_z = 1.00`, so a calibrated FDM printer should leave the sled trapped but breakable after printing. Inspect the slicer preview to make sure the shells do not merge; increase those clearances for PETG, rough first layers, or a printer that tends to elephant-foot internal gaps.
+The default slide interface is `printed_capture = true`. In that mode, the base prints two matching teardrop guide sockets and the sled prints separated rounded teardrop runners parked inside them. The fixed sockets are cut around the runner profile with `slide_clearance_xy = 0.45` and `slide_clearance_z = 0.50`, plus a narrow top slot for the runner post, so the trapped mechanism is guided by shape instead of a roomy rectangular channel. Inspect the slicer preview to make sure the shells do not merge; increase those clearances for PETG, rough first layers, or a printer that tends to elephant-foot internal gaps.
 
 The useful printable parts are:
 
@@ -22,7 +22,9 @@ The useful printable parts are:
 
 Key assumptions:
 
-- STS3215 body envelope defaults to `45.2 x 24.7 x 35 mm`.
+- STS3215 drawing dimensions are treated as `45.23 x 24.73 x 35 mm`, with `36.5 mm` across the shaft-side depth shown in the side view.
+- In this mount the servo output shaft follows the lead screw on local X, with the horn low and the rest of the motor body rising upward. The cradle pocket therefore uses `servo_depth_x = 36.5`, `servo_width_y = 24.723`, and `servo_height_z = 45.223`.
+- The output shaft is not centered on the `45.23 mm` face. The cradle and strap are centered around the narrow face in Y, while the body center is raised by `servo_body_center_z = 12.5`; the lead screw, horn, and coupler remain on the shaft axis at local `Y = 0`.
 - Tilt screw defaults to `lead_screw_d = 7.6` and `lead_screw_pitch = 1.0`.
 - Curved mounting surface defaults to `mount_surface_d = 70`.
 - Travel preview is controlled by `travel`, clamped by `stroke`.
@@ -49,6 +51,14 @@ Validation artifacts from the latest pass:
 
 - `renders/sts3215_altaz_sled_base_print_in_place.stl`
 - `renders/sts3215_altaz_sled_base_print_in_place_xup.stl`
+- `renders/sts3215_altaz_sled_base_print_in_place.png`
 - `renders/sts3215_altaz_sled_base_clearance_debug.png`
-- `renders/printability/sts3215_altaz_sled_base_print_in_place/printability/report.md`
-- `renders/printability/sts3215_altaz_sled_base_print_in_place/printability/risk_visualization.png`
+
+Support-demand iteration reports through the no-slab footprint trim. The final rounded-runner clearance retune was rendered after these diagnostics:
+
+| Iteration | Best orientation | Score | Support proj mm^2 | Support vol proxy mm^3 | Floating shells | Facets |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `renders/iterations/flat-baseline` | `x-up` | 101483.865 | 7823.235 | 430627.091 | 17 | 133189 |
+| `renders/iterations/teardrop-lips-v2` | `x-up` | 100880.355 | 7776.247 | 429845.472 | 17 | 100413 |
+| `renders/iterations/trimmed-mount-v3` | `x-up` | 78646.472 | 6993.756 | 325065.895 | 11 | 81138 |
+| `renders/iterations/trimmed-no-slab-v4` | `x-up` | 70913.529 | 6101.683 | 285185.541 | 11 | 78214 |
