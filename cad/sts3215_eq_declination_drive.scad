@@ -1,0 +1,1 @@
+include <declination/sts3215_eq_declination_drive.scad>
